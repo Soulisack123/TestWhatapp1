@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>แคตตาล็อกขายปลา - ตัวอย่าง</title>
+    <style>
+      :root {
+        --accent: #0b84ff;
+        --card: #fff;
+        --bg: #f4f6fb;
+      }
+      * {
+        box-sizing: border-box;
+        font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Roboto,
+          "Noto Sans", "Helvetica Neue", Arial;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: #111;
+      }
+      header {
+        background: linear-gradient(90deg, #0b84ff, #4fb3ff);
+        color: #fff;
+        padding: 18px;
+      }
+      .container {
+        max-width: 980px;
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .card {
+        background: var(--card);
+        padding: 12px;
+        border-radius: 10px;
+        box-shadow: 0 6px 18px rgba(10, 20, 40, 0.06);
+      }
+      .thumb {
+        height: 140px;
+        border-radius: 8px;
+        object-fit: cover;
+        width: 100%;
+        background: #e9eef8;
+      }
+      .product-name {
+        font-weight: 600;
+        margin: 10px 0 6px;
+      }
+      .price {
+        color: #0b84ff;
+        font-weight: 700;
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .cart-bar {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        background: #fff;
+        padding: 12px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(10, 20, 40, 0.12);
+        min-width: 260px;
+      }
+      .cart-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 8px 0;
+      }
+      .muted {
+        color: #666;
+        font-size: 14px;
+      }
+      .qty {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .qty button {
+        background: #eee;
+        color: #111;
+        padding: 6px;
+        border-radius: 6px;
+        border: 0;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      footer {
+        margin: 30px 0 60px;
+        color: #666;
+      }
+      @media (max-width: 520px) {
+        .cart-bar {
+          left: 10px;
+          right: 10px;
+          min-width: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <h1>แคตตาล็อกขายปลา (ตัวอย่าง)</h1>
+        <div class="muted">เลือกของแล้วส่งรายการไป WhatsApp ได้เลย</div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="grid" id="productGrid"></div>
+      <footer>
+        ตัวอย่าง: แก้รายการสินค้าที่ตัวแปร products ด้านในไฟล์นี้
+        แล้วเปิดไฟล์ด้วย browser
+      </footer>
+    </main>
+
+    <div class="cart-bar" id="cartBar">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        "
+      >
+        <div style="font-weight: 700">ตะกร้า</div>
+        <div class="muted" id="count">0 ชิ้น</div>
+      </div>
+      <div
+        id="cartItems"
+        style="max-height: 240px; overflow: auto; margin-top: 8px"
+      ></div>
+      <div
+        class="cart-row"
+        style="border-top: 1px solid #eee; padding-top: 10px; margin-top: 8px"
+      >
+        <div class="muted">รวม</div>
+        <div id="totalPrice" style="font-weight: 800">0 ₭</div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 10px">
+        <button id="sendBtn">ส่งไป WhatsApp</button>
+        <button id="clearBtn" style="background: #f1f4f9; color: #111">
+          ล้าง
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const products = [
+        {
+          id: 1,
+          name: "กัปปี้แดง",
+          price: 20000,
+          img: "https://images.unsplash.com/photo-1526403224743-6c2b6b1d4f0b?q=80&w=800&auto=format&fit=crop",
+        },
+        {
+          id: 2,
+          name: "กัปปี้ดำ",
+          price: 20000,
+          img: "https://images.unsplash.com/photo-1576776915619-1a0a5a1d6f4d?q=80&w=800&auto=format&fit=crop",
+        },
+      ];
+
+      const fmt = (num) =>
+        num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " ₭";
+      const CART_KEY = "fish_catalog_cart_v1";
+      let cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}");
+
+      const productGrid = document.getElementById("productGrid");
+      const cartItems = document.getElementById("cartItems");
+      const totalPriceEl = document.getElementById("totalPrice");
+      const countEl = document.getElementById("count");
+      const sendBtn = document.getElementById("sendBtn");
+      const clearBtn = document.getElementById("clearBtn");
+
+      function renderProducts() {
+        productGrid.innerHTML = "";
+        products.forEach((p) => {
+          const el = document.createElement("div");
+          el.className = "card";
+          el.innerHTML = `
+          <img class="thumb" src="${p.img}" alt="${p.name}">
+          <div class="product-name">${p.name}</div>
+          <div class="price">${fmt(p.price)}</div>
+          <button data-id="${p.id}" class="addBtn">เพิ่มในตะกร้า</button>
+        `;
+          productGrid.appendChild(el);
+        });
+        document.querySelectorAll(".addBtn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-id");
+            addToCart(Number(id));
+          });
+        });
+      }
+
+      function saveCart() {
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        renderCart();
+      }
+
+      function addToCart(id) {
+        cart[id] = (cart[id] || 0) + 1;
+        saveCart();
+      }
+
+      function changeQty(id, delta) {
+        cart[id] = (cart[id] || 0) + delta;
+        if (cart[id] <= 0) delete cart[id];
+        saveCart();
+      }
+
+      function renderCart() {
+        cartItems.innerHTML = "";
+        const ids = Object.keys(cart).map((k) => Number(k));
+        let total = 0,
+          count = 0;
+        if (ids.length === 0) {
+          cartItems.innerHTML =
+            '<div class="muted">ยังไม่มีสินค้าในตะกร้า</div>';
+        } else {
+          ids.forEach((id) => {
+            const p = products.find((x) => x.id === id);
+            if (!p) return;
+            const qty = cart[id];
+            const row = document.createElement("div");
+            row.className = "card";
+            row.style.margin = "6px 0";
+            row.style.padding = "8px";
+            row.innerHTML = `
+            <div style="display:flex;gap:8px;align-items:center">
+              <img src="${
+                p.img
+              }" alt="" style="width:56px;height:46px;object-fit:cover;border-radius:6px">
+              <div style="flex:1">
+                <div style="font-weight:700">${p.name}</div>
+                <div class="muted">${fmt(p.price)} x ${qty} = <strong>${fmt(
+              p.price * qty
+            )}</strong></div>
+              </div>
+              <div class="qty">
+                <button onclick="changeQty(${id},-1)">-</button>
+                <div style="min-width:22px;text-align:center">${qty}</div>
+                <button onclick="changeQty(${id},1)">+</button>
+              </div>
+            </div>
+          `;
+            cartItems.appendChild(row);
+            count += qty;
+            total += p.price * qty;
+          });
+        }
+        countEl.textContent = `${count} ชิ้น`;
+        totalPriceEl.textContent = fmt(total);
+      }
+
+      function buildMessage() {
+        const ids = Object.keys(cart).map((k) => Number(k));
+        if (ids.length === 0) return "";
+        let lines = [];
+        lines.push("สวัสดีครับ ผมสนใจสินค้า:");
+        ids.forEach((id) => {
+          const p = products.find((x) => x.id === id);
+          if (!p) return;
+          const qty = cart[id];
+          const line = `- ${p.name} ${qty} ตัว = ${fmt(p.price * qty)}`;
+          lines.push(line);
+        });
+        const total = ids.reduce((s, id) => {
+          const p = products.find((x) => x.id === id);
+          return s + (p ? p.price * cart[id] : 0);
+        }, 0);
+        lines.push(`รวม: ${fmt(total)}`);
+        return lines.join("\n");
+      }
+
+      function openWhatsApp() {
+        const phone = "8562055353336";
+        const msg = buildMessage();
+        if (!msg) {
+          alert("ตะกร้าว่าง");
+          return;
+        }
+        const encoded = encodeURIComponent(msg);
+        const url = `https://wa.me/${phone}?text=${encoded}`;
+        window.open(url, "_blank");
+      }
+
+      function clearCart() {
+        cart = {};
+        saveCart();
+      }
+
+      renderProducts();
+      renderCart();
+
+      sendBtn.addEventListener("click", openWhatsApp);
+      clearBtn.addEventListener("click", () => {
+        if (confirm("ต้องการล้างตะกร้าหรือไม่?")) clearCart();
+      });
+    </script>
+  </body>
+</html>
